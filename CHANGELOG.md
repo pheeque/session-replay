@@ -2,6 +2,10 @@
 
 All notable changes to `packstub/session-replay` are documented here.
 
+## Unreleased
+
+- **The player remembers how you watch:** speed, skip inactivity and the marker kinds you hid carry over to the next replay in the same browser
+
 ## 1.4.0 — 2026-12-01
 
 - A new [Multi-tenant apps](docs/multi-tenancy.md) guide, each setup checked end to end: Filament's own tenancy, stancl/tenancy with one database or one per tenant, spatie/laravel-multitenancy, and a central console for operators (including a disk of the recordings' own, the fix for chunks that answer 404 under stancl)
