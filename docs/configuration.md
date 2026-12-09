@@ -26,7 +26,7 @@ Only a published file is read this way; `config()->set()` at runtime needs the n
 | `guests` | `env('SESSION_REPLAY_GUESTS', false)` | Record people who are not signed in. |
 | `except` | password-reset and verification pages | Request paths (`Str::is` patterns) that never get the recorder. The package's own pages are always left out. The default list covers `*password-reset*`, `*reset-password*`, `*forgot-password*`, `password/*`, `*email-verification*`, `*verify-email*` and `email/verify*`; a list you set replaces it, so keep those in yours. |
 | `except_routes` | password-reset and verification routes | Route names (`Str::is` patterns) that never get the recorder, whatever their URL. The default list covers `password.*` and `verification.*` (Laravel's starter kits) and `filament.*.auth.password-reset.*`, `filament.*.auth.email-verification.*` and `filament.*.auth.email-change-verification.*` (Filament panels). |
-| `idle_minutes` | `30` | Minutes without activity after which a tab starts a new recording. |
+| `idle_minutes` | `30` | Minutes without input (mouse, touch, scroll, typing) after which a tab stops recording; its next input starts a new recording. |
 | `flush_seconds` | `5` | Seconds between uploads while the page is open (minimum 1; `2.5` works too). |
 
 ## Mode

@@ -9,6 +9,7 @@ All notable changes to `packstub/session-replay` are documented here.
 - **Fixed:** fullscreen fills the screen instead of shrinking back to the size the player had on the page
 - **Replays start sooner:** the player shows a recording as soon as its first page is in and loads the rest while you watch, twelve chunks at a time instead of four
 - `ReplaySession::query()->lasting($minSeconds, $maxSeconds)` finds recordings by their length
+- **Fixed:** a tab left open no longer turns into one recording that lasts hours or days. Only the person's input keeps a recording going, so polls, timers and a laptop waking from sleep are not recorded once the tab is idle, and the next input after `idle_minutes` starts a new recording
 
 ## 1.4.0 — 2026-12-01
 

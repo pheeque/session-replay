@@ -3,7 +3,7 @@ import { getRecordConsolePlugin } from '@rrweb/rrweb-plugin-console-record';
 import { onCLS, onINP, onLCP } from 'web-vitals';
 import { dropHiddenValues, inputMaskOptions, isUnmasked, maskTextAttributes, redactPluginUrls, redactUrl, redactUrlAttributes, redactUrls, simplifyMaskSelector, textMasker } from './lib/privacy.js';
 import { EVENT_FULL_SNAPSHOT, assetPlaceholder, attributeMatcher, referencedAssets, renameVolatileIds, shareSnapshot, sharedSnapshots, skipNodes, stripAttributes, styleSlots } from './lib/process.js';
-import { ACTIVE_SOURCES, activeTime, charsSinceSnapshot, checkoutInterval, estimateChars, estimateEventChars, isTrigger, trimWindow, windowStart } from './lib/buffer.js';
+import { activeTime, charsSinceSnapshot, checkoutInterval, estimateChars, estimateEventChars, isIdle, isInput, isTrigger, trimWindow, windowStart } from './lib/buffer.js';
 import { lastingPlugin, navigationPause } from './lib/navigation.js';
 import { hasHeader, observe, requestMarker } from './lib/requests.js';
 import { MAX_PAUSES, MAX_RETRIES, RETRY_AFTER_MAX_MS, SPREAD_MAX_MS, isOutage, pendingFate, retryAfterDelay, retryDelay, spreadDelay, timeLeft } from './lib/pending.js';
@@ -83,6 +83,7 @@ let flushTimer = null;
 let flushInterval = 5000;
 let activeMs = 0;
 let lastActiveAt = 0;
+let idleRestart = null;
 let lastError = { at: 0, label: '' };
 let lastSnapshotAt = 0;
 let checkoutPending = false;
@@ -205,7 +206,6 @@ function loadSession() {
 function saveSession() {
     if (!session) return;
 
-    session.lastActivity = Date.now();
     write('sessionStorage', STORAGE_KEY, JSON.stringify(session));
 
     // While buffering the cookie is set too: the log line of the server error that triggers the upload names the recording.
@@ -229,9 +229,13 @@ function hasConsent() {
     return config.consent !== 'opt-in' || read('localStorage', CONSENT_KEY) === '1';
 }
 
+function idle() {
+    return !!session && isIdle(session.lastActivity, Date.now(), config.idleTimeout);
+}
+
 /** Add a marker to the index and, as a custom event, to the recording itself; a trigger type uploads the window. */
 function mark(type, label, payload = {}, heldAt = null) {
-    if (!stopRecording || stopped) return false;
+    if (!stopRecording || stopped || idle()) return false;
 
     const at = heldAt ?? Date.now();
 
@@ -488,12 +492,19 @@ function share(anonymous, outage = false) {
 }
 
 function trackActivity(event) {
-    if (event.type !== 3 || !ACTIVE_SOURCES.has(event.data?.source)) return;
+    if (!isInput(event)) return;
 
     // Gaps under five seconds count as one stretch of activity.
     if (lastActiveAt && event.timestamp - lastActiveAt < 5000) activeMs += event.timestamp - lastActiveAt;
 
     lastActiveAt = event.timestamp;
+
+    // Only input keeps the recording going (see idle()); saved every few seconds, so the next page load sees it.
+    if (!session) return;
+
+    const saved = session.lastActivity;
+    session.lastActivity = Date.now();
+    if (session.lastActivity - saved > 5000) saveSession();
 }
 
 function consoleMarker(event) {
@@ -550,6 +561,17 @@ function emit(event) {
 
     // The Assist widget, the agent's cursor and strokes: never recorded, never mirrored back.
     if (!skipNodes(event, skipped)) return;
+
+    // An idle tab records nothing the page does by itself; the next input starts a new recording, as a page load would.
+    if (idle()) {
+        // Out of rrweb's own callback, which restart() stops.
+        if (isInput(event) && !idleRestart) idleRestart = setTimeout(() => {
+            idleRestart = null;
+            if (!stopped) restart(config);
+        });
+
+        return;
+    }
 
     trackActivity(event);
     consoleMarker(event);
@@ -1859,7 +1881,10 @@ export function boot(initial, bootOptions = {}) {
                         }
                     },
                     goLive,
-                    touch: () => saveSession(),
+                    touch: () => {
+                        if (session) session.lastActivity = Date.now();
+                        saveSession();
+                    },
                     redacted,
                     read: (key) => read('sessionStorage', key),
                     write: (key, value) => write('sessionStorage', key, value),

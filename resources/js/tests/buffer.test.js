@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activeTime, charsSinceSnapshot, checkoutInterval, countNodes, estimateChars, estimateEventChars, isTrigger, trimWindow, windowStart } from '../lib/buffer.js';
+import { activeTime, charsSinceSnapshot, checkoutInterval, countNodes, estimateChars, estimateEventChars, isIdle, isInput, isTrigger, trimWindow, windowStart } from '../lib/buffer.js';
 
 const meta = (timestamp) => ({ type: 4, timestamp, data: { href: 'https://app.test/' } });
 const snapshot = (timestamp) => ({ type: 2, timestamp, data: { node: {} } });
@@ -67,6 +67,20 @@ test('triggers only on the configured types, and never on page views or vitals',
 test('estimates the size like the recorder does and counts active time', () => {
     assert.equal(estimateChars([snapshot(1), move(2), move(3)]), 200_600);
     assert.equal(activeTime([move(1_000), move(2_000), mutation(2_500), move(9_000), move(9_500)]), 1_500);
+});
+
+test('only a person\'s input counts as someone at the page, not the page changing or a marker', () => {
+    assert.equal(isInput(move(1)), true);
+    assert.equal(isInput({ type: 3, timestamp: 1, data: { source: 2 } }), true);
+    assert.equal(isInput(mutation(1)), false);
+    assert.equal(isInput({ type: 5, timestamp: 1, data: { tag: 'sr:request' } }), false);
+    assert.equal(isInput(snapshot(1)), false);
+});
+
+test('a tab is idle once idleTimeout has passed since its last input, not before', () => {
+    assert.equal(isIdle(0, 1_800_000, 1_800_000), false);
+    assert.equal(isIdle(0, 1_800_001, 1_800_000), true);
+    assert.equal(isIdle(1_000, 1_800_500, 1_800_000), false);
 });
 
 test('a mutation that changes a lot is measured, the rest estimated, so max_buffer_mb bounds a polling page too', () => {

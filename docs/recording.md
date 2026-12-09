@@ -89,7 +89,7 @@ A page served from a full-page cache (a response cache, a CDN, a static export) 
 
 - **One recording per browser tab.** The recording's id (a UUID) lives in `sessionStorage` and continues across page loads: every full page load adds a new snapshot to the same recording.
 - **One person, one workspace per recording.** A tab that signs in, signs out, switches to another person, moves to another workspace or starts impersonating starts a new recording on that page load. A visitor's walk through your public pages and their signed-in session are two recordings, and a recording filed under one workspace never holds pages of another. The server holds the same line: an upload whose token names another person or workspace than the recording's first batch is refused.
-- **`idle_minutes`** (default 30): a tab without activity for longer starts a new recording on its next page load, or its next page with `wire:navigate`.
+- **`idle_minutes`** (default 30): a tab nobody used for longer (no mouse, touch, scroll or typing) records nothing more, so a poll, a timer or a laptop waking from sleep never stretches a recording over hours. Its next input, page load or page with `wire:navigate` starts a new recording.
 - **`sample_rate`** (0 to 1, default 1): the share of recordings that are kept. The decision is made once, in the browser, when a recording starts, and stays with it.
 - **`flush_seconds`** (default 5, minimum 1): how often events upload while the page is open. A batch also uploads when the tab is hidden and when the page goes away.
 - A recording that reaches `ingest.max_session_mb` is marked truncated and the recorder stops.

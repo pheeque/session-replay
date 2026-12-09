@@ -19,6 +19,19 @@ export const TRIGGER_TYPES = ['error', 'request', 'console', 'rage-click', 'cust
 // Sources of incremental events that mean a person did something: mouse move, interaction, scroll, input, touch move, drag.
 export const ACTIVE_SOURCES = new Set([1, 2, 3, 5, 6, 12]);
 
+/** Whether rrweb's event is a person doing something on the page. */
+export function isInput(event) {
+    return event.type === EVENT_INCREMENTAL && ACTIVE_SOURCES.has(event.data?.source);
+}
+
+/**
+ * Whether nobody has been at the page for idleTimeout, counted from the last input. A poll, a timer or a laptop
+ * waking from sleep is not someone there, so none of them keeps a recording going.
+ */
+export function isIdle(lastActivity, now, idleTimeout) {
+    return now - lastActivity > idleTimeout;
+}
+
 /** Milliseconds between the fresh snapshots taken while buffering: half the window, between 5 and 30 seconds. */
 export function checkoutInterval(windowMs) {
     return Math.min(30_000, Math.max(5_000, Math.round(windowMs / 2)));
@@ -148,7 +161,7 @@ export function activeTime(events) {
     let last = 0;
 
     for (const event of events) {
-        if (event.type !== EVENT_INCREMENTAL || !ACTIVE_SOURCES.has(event.data?.source)) continue;
+        if (!isInput(event)) continue;
 
         if (last && event.timestamp - last < 5000 && event.timestamp > last) total += event.timestamp - last;
 
