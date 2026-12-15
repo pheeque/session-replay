@@ -10,6 +10,7 @@ All notable changes to `packstub/session-replay` are documented here.
 - **Replays start sooner:** the player shows a recording as soon as its first page is in and loads the rest while you watch, twelve chunks at a time instead of four
 - `ReplaySession::query()->lasting($minSeconds, $maxSeconds)` finds recordings by their length
 - **Fixed:** a tab left open no longer turns into one recording that lasts hours or days. Only the person's input keeps a recording going, so polls, timers and a laptop waking from sleep are not recorded once the tab is idle, and the next input after `idle_minutes` starts a new recording
+- **Fixed:** the recording no longer loses a chunk on iOS 16 Safari when compressing it fails; the chunk is sent uncompressed instead
 
 ## 1.4.0 — 2026-12-01
 

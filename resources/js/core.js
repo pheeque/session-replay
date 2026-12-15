@@ -10,6 +10,7 @@ import { MAX_PAUSES, MAX_RETRIES, RETRY_AFTER_MAX_MS, SPREAD_MAX_MS, isOutage, p
 import { ask, dismiss, notice } from './ask.js';
 import { deletePending, listPending, pendingStoreExists, savePending } from './pending.js';
 import { createAssistHook } from './lib/assist-hook.js';
+import { gzip } from './lib/compress.js';
 
 /**
  * The recorder, without its entry: boot(config) starts it with the config
@@ -611,14 +612,6 @@ function emit(event) {
 
             if (current === generation) push(processed);
         });
-}
-
-async function gzip(text) {
-    if (typeof CompressionStream === 'undefined') return new Blob([text], { type: 'application/json' });
-
-    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
-
-    return new Blob([await new Response(stream).arrayBuffer()], { type: 'application/gzip' });
 }
 
 function takeBatch() {
